@@ -33,7 +33,7 @@ pin-project = "1.0.11"
 futures = { package = "futures-util", version = "0.3", default-features = false }
 rustversion = "1"
 static_assertions = "1"
-test-helper = { features = ["git"], git = "https://github.com/taiki-e/test-helper.git", rev = "e1f372423748f3d11a6e1eb911c1f2bec3f476d2" }
+test-helper = { features = ["git"], git = "https://github.com/taiki-e/test-helper.git", rev = "b931ac1a34794aede5b019c613e50157a35a7ec4" }
 trybuild = { git = "https://github.com/taiki-e/trybuild.git", branch = "dev-old-msrv-syn" } # adjust overwrite behavior + lower MSRV
 
 [lints]
