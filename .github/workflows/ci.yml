@@ -34,12 +34,12 @@ concurrency:
 
 jobs:
   tidy:
-    uses: taiki-e/github-actions/.github/workflows/tidy.yml@04a42ca09aaeb9b6c0bce43c23fb9e13eb197d85 # 2026.9.9
+    uses: taiki-e/github-actions/.github/workflows/tidy.yml@a2bc8ad241bd3c7fa2ba3239d7dca7a032a17095 # 2026.11.22
     permissions:
       security-events: write # for github/codeql-action/*
   miri:
     needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-miri.yml@04a42ca09aaeb9b6c0bce43c23fb9e13eb197d85 # 2026.9.9
+    uses: taiki-e/github-actions/.github/workflows/rust-miri.yml@a2bc8ad241bd3c7fa2ba3239d7dca7a032a17095 # 2026.11.22
     with:
       # NB: sync with env.EXCLUDE
       args: --exclude futures-async-stream-internal-codegen
