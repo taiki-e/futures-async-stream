@@ -4,21 +4,6 @@
 // It is not intended for manual editing.
 
 #![cfg_attr(rustfmt, rustfmt::skip)]
-#![allow(
-    dead_code,
-    unused_macros,
-    clippy::std_instead_of_alloc,
-    clippy::std_instead_of_core,
-)]
-fn assert_send<T: ?Sized + Send>() {}
-fn assert_sync<T: ?Sized + Sync>() {}
-fn assert_unpin<T: ?Sized + Unpin>() {}
-fn assert_unwind_safe<T: ?Sized + std::panic::UnwindSafe>() {}
-fn assert_ref_unwind_safe<T: ?Sized + std::panic::RefUnwindSafe>() {}
-const _: fn() = || {
-    assert_send::<crate::future::ResumeTy>();
-    assert_sync::<crate::future::ResumeTy>();
-    assert_unpin::<crate::future::ResumeTy>();
-    assert_unwind_safe::<crate::future::ResumeTy>();
-    assert_ref_unwind_safe::<crate::future::ResumeTy>();
-};
+test_helper::assert_value!(
+    crate ::future::ResumeTy : Send & Sync & Unpin & UnwindSafe & RefUnwindSafe
+);

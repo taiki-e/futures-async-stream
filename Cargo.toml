@@ -30,10 +30,9 @@ futures-core = { version = "0.3", default-features = false }
 pin-project = "1.0.11"
 
 [dev-dependencies]
+build-context = "0.1"
 futures = { package = "futures-util", version = "0.3", default-features = false }
-rustversion = "1"
-static_assertions = "1"
-test-helper = { features = ["git"], git = "https://github.com/taiki-e/test-helper.git", rev = "b931ac1a34794aede5b019c613e50157a35a7ec4" }
+taiki-e-test-helper = { version = "0.1", features = ["git"] }
 trybuild = { git = "https://github.com/taiki-e/trybuild.git", branch = "dev-old-msrv-syn" } # adjust overwrite behavior + lower MSRV
 
 [lints]

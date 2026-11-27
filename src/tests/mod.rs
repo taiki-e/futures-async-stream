@@ -2,36 +2,37 @@
 
 #![allow(clippy::wildcard_imports)]
 
-use core::marker::PhantomPinned;
-
-use static_assertions::{assert_impl_all as assert_impl, assert_not_impl_all as assert_not_impl};
+use test_helper::{
+    assert_value,
+    marker::{NotSend, NotSendSync, NotSync, NotUnpin},
+};
 
 use crate::*;
 
 // TODO: generate this with codegen
-assert_impl!(future::GenFuture<()>: Send);
-assert_not_impl!(future::GenFuture<*const ()>: Send);
-assert_impl!(future::GenFuture<()>: Sync);
-assert_not_impl!(future::GenFuture<*const ()>: Sync);
-assert_impl!(future::GenFuture<()>: Unpin);
-assert_not_impl!(future::GenFuture<PhantomPinned>: Unpin);
+assert_value!(future::GenFuture<()>: Send & Sync);
+assert_value!(future::GenFuture<NotSend>: !Send & Sync);
+assert_value!(future::GenFuture<NotSync>: Send & !Sync);
+assert_value!(future::GenFuture<NotSendSync>: !Send & !Sync);
+assert_value!(future::GenFuture<()>: Unpin);
+assert_value!(future::GenFuture<NotUnpin>: !Unpin);
 
-assert_impl!(stream::GenStream<()>: Send);
-assert_not_impl!(stream::GenStream<*const ()>: Send);
-assert_impl!(stream::GenStream<()>: Sync);
-assert_not_impl!(stream::GenStream<*const ()>: Sync);
-assert_impl!(stream::GenStream<()>: Unpin);
-assert_not_impl!(stream::GenStream<PhantomPinned>: Unpin);
+assert_value!(stream::GenStream<()>: Send & Sync);
+assert_value!(stream::GenStream<NotSend>: !Send & Sync);
+assert_value!(stream::GenStream<NotSync>: Send & !Sync);
+assert_value!(stream::GenStream<NotSendSync>: !Send & !Sync);
+assert_value!(stream::GenStream<()>: Unpin);
+assert_value!(stream::GenStream<NotUnpin>: !Unpin);
 
-assert_impl!(stream::Next<'_, ()>: Send);
-assert_not_impl!(stream::Next<'_, *const ()>: Send);
-assert_impl!(stream::Next<'_, ()>: Sync);
-assert_not_impl!(stream::Next<'_, *const ()>: Sync);
-assert_impl!(stream::Next<'_, PhantomPinned>: Unpin);
+assert_value!(stream::Next<'_, ()>: Send & Sync);
+assert_value!(stream::Next<'_, NotSend>: !Send & Sync);
+assert_value!(stream::Next<'_, NotSync>: Send & !Sync);
+assert_value!(stream::Next<'_, NotSendSync>: !Send & !Sync);
+assert_value!(stream::Next<'_, NotUnpin>: Unpin);
 
-assert_impl!(try_stream::GenTryStream<()>: Send);
-assert_not_impl!(try_stream::GenTryStream<*const ()>: Send);
-assert_impl!(try_stream::GenTryStream<()>: Sync);
-assert_not_impl!(try_stream::GenTryStream<*const ()>: Sync);
-assert_impl!(try_stream::GenTryStream<()>: Unpin);
-assert_not_impl!(try_stream::GenTryStream<PhantomPinned>: Unpin);
+assert_value!(try_stream::GenTryStream<()>: Send & Sync);
+assert_value!(try_stream::GenTryStream<NotSend>: !Send & Sync);
+assert_value!(try_stream::GenTryStream<NotSync>: Send & !Sync);
+assert_value!(try_stream::GenTryStream<NotSendSync>: !Send & !Sync);
+assert_value!(try_stream::GenTryStream<()>: Unpin);
+assert_value!(try_stream::GenTryStream<NotUnpin>: !Unpin);
