@@ -4,7 +4,7 @@
 
 #[test]
 fn ui() {
-    if !build_context::RUSTC_NIGHTLY {
+    if build_context::RUSTC_MINOR_VERSION < 102 {
         return;
     }
     let t = trybuild::TestCases::new();
