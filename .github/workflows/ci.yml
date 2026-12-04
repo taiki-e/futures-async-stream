@@ -12,77 +12,24 @@ on:
     - cron: '0 2 * * 5'
   workflow_dispatch:
 
-env:
-  CARGO_INCREMENTAL: 0
-  CARGO_NET_GIT_FETCH_WITH_CLI: true
-  CARGO_NET_RETRY: 10
-  CARGO_TERM_COLOR: always
-  RUST_BACKTRACE: 1
-  RUSTDOCFLAGS: -D warnings
-  RUSTFLAGS: -D warnings
-  RUSTUP_MAX_RETRIES: 10
-  # NB: sync with miri job's --exclude option
-  EXCLUDE: --exclude futures-async-stream-internal-codegen
-
-defaults:
-  run:
-    shell: bash --noprofile --norc -CeEuxo pipefail {0}
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
   tidy:
-    uses: taiki-e/github-actions/.github/workflows/tidy.yml@64535e607ea2bc43571fe978adaf5dbe191a1926 # 2026.11.26
+    uses: taiki-e/github-actions/.github/workflows/tidy.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
     permissions:
       security-events: write # for github/codeql-action/*
-  codeql:
-    needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/codeql.yml@64535e607ea2bc43571fe978adaf5dbe191a1926 # 2026.11.26
-    permissions:
-      security-events: write # for github/codeql-action/*
-    with:
-      language: rust
-  miri:
-    needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-miri.yml@64535e607ea2bc43571fe978adaf5dbe191a1926 # 2026.11.26
-    with:
-      # NB: sync with env.EXCLUDE
-      args: --exclude futures-async-stream-internal-codegen
-
   test:
     needs: tidy
-    strategy:
-      fail-fast: false
-      matrix:
-        rust:
-          # This is the minimum supported Rust version of this crate.
-          # When updating this, the reminder to update the minimum supported
-          # Rust version in README.md and .clippy.toml.
-          - nightly-2024-04-25
-          - nightly
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
-      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
-        with:
-          tool: |
-            rust@${{ matrix.rust }} + rust-src + thumbv6m-none-eabi
-            cargo-hack
-            cargo-minimal-versions
-            ${{ matrix.rust == 'nightly' && 'cargo-careful' || '' }}
-          fallback: none
-      - run: cargo test --workspace --all-features ${EXCLUDE} --no-run
-      - run: cargo test --workspace --all-features ${EXCLUDE}
-        if: matrix.rust == 'nightly'
-      - run: cargo careful test --workspace --all-features ${EXCLUDE}
-        env:
-          RUSTDOCFLAGS: ${{ env.RUSTDOCFLAGS }} -Z randomize-layout
-          RUSTFLAGS: ${{ env.RUSTFLAGS }} -Z randomize-layout
-        if: matrix.rust == 'nightly'
-      - run: cargo hack build --workspace --no-private --feature-powerset --no-dev-deps
-      - run: cargo build --manifest-path tests/no-std/Cargo.toml --target thumbv6m-none-eabi
-      - run: cargo minimal-versions build --workspace --no-private --detach-path-deps=skip-exact --all-features
-      - run: cargo minimal-versions build --workspace --no-private --detach-path-deps=skip-exact --all-features --direct
+    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
+    permissions:
+      security-events: write # for github/codeql-action/*
+    with:
+      # This is the minimum supported Rust version of this crate.
+      # When updating this, the reminder to update the minimum supported
+      # Rust version in README.md and .clippy.toml.
+      rust: nightly-2024-04-25,nightly
+      test-args: --exclude futures-async-stream-internal-codegen
+      msrv: false
