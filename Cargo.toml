@@ -32,7 +32,7 @@ pin-project = "1.0.11"
 [dev-dependencies]
 build-context = "0.1"
 futures = { package = "futures-util", version = "0.3", default-features = false }
-taiki-e-test-helper = { version = "0.1", features = ["git"] }
+taiki-e-test-helper = { version = "0.2", features = ["git"] }
 trybuild = { git = "https://github.com/taiki-e/trybuild.git", branch = "dev-old-msrv-syn" } # adjust overwrite behavior + lower MSRV
 
 [lints]

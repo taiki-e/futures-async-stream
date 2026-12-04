@@ -3,7 +3,7 @@ name = "futures-async-stream-internal-codegen"
 edition = "2021"
 
 [dependencies]
-taiki-e-test-helper = { version = "0.1", features = ["codegen"] }
+taiki-e-test-helper = { version = "0.2", features = ["codegen"] }
 
 [lints]
 workspace = true

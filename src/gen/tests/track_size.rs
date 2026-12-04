@@ -4,13 +4,9 @@
 // It is not intended for manual editing.
 
 #![cfg_attr(rustfmt, rustfmt::skip)]
-#![allow(dead_code, clippy::std_instead_of_alloc, clippy::std_instead_of_core)]
-use std::{fmt::Write as _, path::Path, string::String};
-fn write_size<T>(out: &mut String) {
-    let _ = writeln!(
-        out, "{}: {}", std::any::type_name:: < T > (), std::mem::size_of:: < T > ()
-    );
-}
+#![allow(clippy::std_instead_of_alloc, clippy::std_instead_of_core)]
+use std::{path::Path, string::String};
+use test_helper::write_size;
 /// Test the size of public types. This is not intended to keep a specific size and is intended to
 /// be used only as a help in optimization.
 ///
