@@ -542,6 +542,11 @@ pub mod __private {
         task::Poll,
     };
 
+    /// Allows an `impl Trait` type to capture `'a` without having to outlive it.
+    #[doc(hidden)]
+    pub trait Captures<'a> {}
+    impl<T: ?Sized> Captures<'_> for T {}
+
     #[doc(hidden)]
     pub mod future {
         #[doc(hidden)]
