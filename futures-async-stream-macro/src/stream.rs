@@ -197,12 +197,12 @@ fn parse_fn(args: TokenStream, sig: Box<FnSig>, cx: Context) -> Result<TokenStre
             let trait_ = quote! {
                 ::futures_async_stream::__private::stream::Stream<Item = #item_ty>
             };
-            parse_fn_inner(sig, cx, None, boxed.is_boxed(), |lifetimes| match boxed {
+            parse_fn_inner(sig, cx, None, boxed.is_boxed(), |bounds| match boxed {
                 ReturnTypeKind::Default => {
                     // Raw `impl` breaks syntax highlighting in some editors.
                     let impl_token = token::Impl::default();
                     quote! {
-                        #impl_token #trait_ + #lifetimes
+                        #impl_token #trait_ + #bounds
                     }
                 }
                 ReturnTypeKind::Boxed { send } => {
@@ -213,7 +213,7 @@ fn parse_fn(args: TokenStream, sig: Box<FnSig>, cx: Context) -> Result<TokenStre
                     };
                     quote! {
                         ::futures_async_stream::__private::Pin<Box<
-                            dyn #trait_ #send + #lifetimes
+                            dyn #trait_ #send + #bounds
                         >>
                     }
                 }
@@ -221,7 +221,7 @@ fn parse_fn(args: TokenStream, sig: Box<FnSig>, cx: Context) -> Result<TokenStre
         }
         Context::TryStream => {
             let TryStreamArg { ok, error, boxed } = syn::parse2(args)?;
-            parse_fn_inner(sig, cx, Some(&error), boxed.is_boxed(), |lifetimes| {
+            parse_fn_inner(sig, cx, Some(&error), boxed.is_boxed(), |bounds| {
                 let trait_ = quote! {
                     ::futures_async_stream::__private::stream::Stream<
                         Item = ::futures_async_stream::__private::Result<#ok, #error>
@@ -232,7 +232,7 @@ fn parse_fn(args: TokenStream, sig: Box<FnSig>, cx: Context) -> Result<TokenStre
                         // Raw `impl` breaks syntax highlighting in some editors.
                         let impl_token = token::Impl::default();
                         quote! {
-                            #impl_token #trait_ + #lifetimes
+                            #impl_token #trait_ + #bounds
                         }
                     }
                     ReturnTypeKind::Boxed { send } => {
@@ -243,7 +243,7 @@ fn parse_fn(args: TokenStream, sig: Box<FnSig>, cx: Context) -> Result<TokenStre
                         };
                         quote! {
                             ::futures_async_stream::__private::Pin<Box<
-                                dyn #trait_ #send + #lifetimes
+                                dyn #trait_ #send + #bounds
                             >>
                         }
                     }
@@ -278,8 +278,15 @@ fn parse_fn_inner(
 
     elision::unelide_lifetimes(&mut generics, &mut arguments);
     let where_clause = &generics.where_clause;
-    let lifetimes = generics.lifetimes().map(|def| &def.lifetime);
-    let return_ty = return_ty(quote!(#(#lifetimes +)*));
+    let lifetimes: Vec<_> = generics.lifetimes().map(|def| &def.lifetime).collect();
+    let bounds = if !boxed && lifetimes.len() > 1 {
+        // `impl Trait + 'a + 'b` requires the stream to outlive both lifetimes, but a stream that
+        // holds references with unrelated lifetimes outlives neither. It only needs to capture them.
+        quote!(#(::futures_async_stream::__private::Captures<#lifetimes> +)*)
+    } else {
+        quote!(#(#lifetimes +)*)
+    };
+    let return_ty = return_ty(bounds);
 
     let body = semi.map_or(body, ToTokens::into_token_stream);
     quote! {

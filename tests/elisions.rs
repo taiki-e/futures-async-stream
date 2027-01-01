@@ -10,7 +10,25 @@
 )]
 #![feature(coroutines)]
 
-use futures_async_stream::stream;
+use std::pin::{Pin, pin};
+
+use futures::{
+    future::Future,
+    stream::{Stream, StreamExt as _},
+    task::{Context, Poll, noop_waker},
+};
+use futures_async_stream::{stream, try_stream};
+
+fn run<F: Future>(f: F) -> F::Output {
+    let w = noop_waker();
+    let cx = &mut Context::from_waker(&w);
+    let mut f = pin!(f);
+    loop {
+        if let Poll::Ready(x) = f.as_mut().poll(cx) {
+            return x;
+        }
+    }
+}
 
 pub struct Ref<'a, T>(&'a T);
 
@@ -46,6 +64,68 @@ pub async fn multi_ref<T>(_x: &T, _y: &i32) {
 #[stream(item = ())]
 pub async fn pat_ref<T>(_x: &T, _y: (&i32, &i8)) {
     yield;
+}
+
+// The stream holds references with unrelated lifetimes across `yield`.
+
+#[stream(item = i32)]
+pub async fn multi_ref_captured(x: &mut i32, y: &i32) {
+    *x += *y;
+    yield *x;
+    *x += *y;
+    yield *x;
+}
+
+#[try_stream(ok = i32, error = ())]
+pub async fn multi_ref_captured_try(x: &mut i32, y: Ref<'_, i32>) {
+    *x += *y.0;
+    yield *x;
+    *x += *y.0;
+}
+
+#[stream(item = &'a T)]
+pub async fn multi_ref_captured_explicit<'a, 'b, T>(x: &'a [T], indices: &'b [usize]) {
+    for &i in indices {
+        yield &x[i];
+    }
+}
+
+impl Foo {
+    #[stream(item = i32)]
+    pub async fn multi_ref_captured_method(&mut self, x: &i32) {
+        self.0 += *x;
+        yield self.0;
+    }
+
+    // The return type can still be used where a common lifetime is required.
+    pub fn multi_ref_captured_boxed<'a>(
+        &'a mut self,
+        x: &'a i32,
+    ) -> Pin<Box<dyn Stream<Item = i32> + Send + 'a>> {
+        Box::pin(self.multi_ref_captured_method(x))
+    }
+}
+
+#[test]
+fn multi_ref_captured_lifetimes() {
+    let mut x = 1;
+    {
+        let y = 2;
+        assert_eq!(run(multi_ref_captured(&mut x, &y).collect::<Vec<_>>()), [3, 5]);
+        assert_eq!(run(multi_ref_captured_try(&mut x, Ref(&y)).collect::<Vec<_>>()), [Ok(7)]);
+    }
+    assert_eq!(x, 9);
+
+    // Items may outlive the other reference.
+    let data = [1, 2, 3];
+    let items = {
+        let indices = [2, 0];
+        run(multi_ref_captured_explicit(&data, &indices).collect::<Vec<&i32>>())
+    };
+    assert_eq!(items, [&3, &1]);
+
+    let mut foo = Foo(1);
+    assert_eq!(run(foo.multi_ref_captured_boxed(&2).collect::<Vec<_>>()), [3]);
 }
 
 #[allow(single_use_lifetimes)]
